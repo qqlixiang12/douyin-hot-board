@@ -26,3 +26,9 @@ board.db-shm
 dist/
 .edgeone/
 new-chat.zip
+
+# 数据库每日备份
+backups/
+
+# 服务日志
+logs/

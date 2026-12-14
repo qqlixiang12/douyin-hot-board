@@ -344,6 +344,37 @@ def migrate_from_json(json_files=None):
     return moved
 
 
+# ---------------- 自动备份 ----------------
+BACKUP_DIR = os.path.join(os.path.dirname(DB_PATH), "backups")
+
+
+def backup(keep=14, force=False):
+    """每天备份一次数据库到 backups/，只保留最近 keep 份。返回本次生成的文件名或空串。"""
+    if not os.path.exists(DB_PATH):
+        return ""
+    os.makedirs(BACKUP_DIR, exist_ok=True)
+    today = time.strftime("%Y%m%d", time.localtime())
+    existing = sorted(f for f in os.listdir(BACKUP_DIR) if f.startswith("board_") and f.endswith(".db"))
+    if not force and any(today in f for f in existing):
+        return ""
+    name = "board_%s.db" % time.strftime("%Y%m%d_%H%M%S", time.localtime())
+    dst_path = os.path.join(BACKUP_DIR, name)
+    src = sqlite3.connect(DB_PATH, timeout=15)
+    dst = sqlite3.connect(dst_path)
+    try:
+        src.backup(dst)          # 官方在线备份：含 WAL 中未落盘的数据，且不锁读
+        dst.commit()
+    finally:
+        dst.close()
+        src.close()
+    for old in existing[:max(0, len(existing) + 1 - keep)]:
+        try:
+            os.remove(os.path.join(BACKUP_DIR, old))
+        except OSError:
+            pass
+    return name
+
+
 def _read_json_list(path):
     if not path or not os.path.exists(path):
         return []

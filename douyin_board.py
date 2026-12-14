@@ -79,8 +79,24 @@ STATE = {"words": [], "active_time": "", "fetched_at": 0, "error": ""}
 LOCK = threading.Lock()
 
 
+LOG_FILE = os.path.join(BASE_DIR, "logs", "board.log")
+
+
 def log(msg):
-    print(time.strftime("%H:%M:%S"), msg, flush=True)
+    line = "%s %s" % (time.strftime("%Y-%m-%d %H:%M:%S"), msg)
+    print(line, flush=True)
+    # 后台常驻（pythonw 无窗口）时靠这个文件看日志；超过 2MB 只留后半
+    try:
+        os.makedirs(os.path.dirname(LOG_FILE), exist_ok=True)
+        with open(LOG_FILE, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+        if os.path.getsize(LOG_FILE) > 2 * 1024 * 1024:
+            with open(LOG_FILE, "r", encoding="utf-8", errors="ignore") as f:
+                tail = f.readlines()[-2000:]
+            with open(LOG_FILE, "w", encoding="utf-8") as f:
+                f.writelines(tail)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def fetch_hot():
@@ -555,7 +571,37 @@ class Handler(BaseHTTPRequestHandler):
         pass  # 静音默认访问日志
 
 
+def backup_loop():
+    """每小时检查一次，每天留一份数据库备份（保留最近 14 天）。"""
+    while True:
+        try:
+            name = db.backup()
+            if name:
+                log("数据库已备份：backups/%s" % name)
+        except Exception as exc:  # noqa: BLE001
+            log("数据库备份失败：%s" % exc)
+        time.sleep(3600)
+
+
+def running_port():
+    """已有实例在跑时返回它的端口，避免重复起进程（开机自启 + 手动双击会撞车）。"""
+    for p in range(8765, 8776):
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:%d/api/health" % p, timeout=0.8) as r:
+                if b"fetched_at" in r.read(300):
+                    return p
+        except Exception:  # noqa: BLE001
+            continue
+    return 0
+
+
 def main():
+    p0 = running_port()
+    if p0:
+        url0 = "http://127.0.0.1:%d/" % p0
+        log("看板已在运行：%s（不再重复启动）" % url0)
+        webbrowser.open(url0)
+        return
     os.makedirs(MEDIA_DIR, exist_ok=True)
     db.init_db()
     moved = db.migrate_from_json()
@@ -567,6 +613,12 @@ def main():
     if moved["videos"] or moved["submissions"]:
         log("已从旧 JSON 迁移：视频 %d 条、提交 %d 条" % (moved["videos"], moved["submissions"]))
     log("现有 视频 %d 条 / 提交 %d 条" % (db.count_videos(), len(db.list_submissions())))
+    try:
+        name = db.backup()
+        if name:
+            log("数据库已备份：backups/%s" % name)
+    except Exception as exc:  # noqa: BLE001
+        log("数据库备份失败：%s" % exc)
 
     log("首次拉取榜单…")
     try:
@@ -581,6 +633,7 @@ def main():
 
     threading.Thread(target=refresh_loop, daemon=True).start()
     threading.Thread(target=poll_submissions, daemon=True).start()
+    threading.Thread(target=backup_loop, daemon=True).start()
 
     port = 8765
     httpd = None

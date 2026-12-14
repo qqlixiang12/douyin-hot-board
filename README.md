@@ -27,6 +27,13 @@ python douyin_board.py        # Windows 双击 启动看板.cmd
 - 托管本页与 `/media` 下的成片
 - 转发聚光灯平台的提交 / 优化 / 删除请求，并每 15 秒轮询收片
 
+### 开机自启与日志
+
+- 启动文件夹里有 `启动抖音看板.vbs`，登录 Windows 后自动隐藏启动服务（`pythonw`，无黑框）。
+- 也可以随时双击 `启动看板.cmd` 手动起；**已有实例在跑时不会再起第二个**，直接打开页面。
+- 服务日志写在 `logs/board.log`（追加，超过 2MB 自动只留最近 2000 行）。
+- 想停掉：任务管理器结束 `pythonw.exe`，或关闭对应进程。
+
 ### 依赖
 
 - Python 3.9+（只用标准库，无需 pip 安装）
@@ -63,6 +70,7 @@ publish_queue   发布队列：video_id / status / queued_at
 - `tags` 在库里存 JSON 文本，接口返回时还原成数组，前端字段结构与之前完全一致。
 - 换库位置：设环境变量 `DOUYIN_BOARD_DB` 指向任意 `.db` 文件。
 - `board.db` 含本地数据，已在 `.gitignore` 中；要备份就复制这个文件（连同 `-wal`）。
+- 服务自带每日备份：启动时和每小时检查一次，当天没备份就用 SQLite 在线备份 API 生成 `backups/board_YYYYMMDD_HHMMSS.db`，只保留最近 14 份，不影响读写。
 
 自检脚本（临时库跑全流程 + 真实库字段校验）：
 
