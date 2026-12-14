@@ -1,0 +1,16 @@
+# 只提交源码与演示素材，运行时产物一律不入库
+.browser_profile/
+media/*.mp4
+!media/demo.mp4
+
+# 本机配置与会话（含本机绝对路径 / 口令，禁止提交）
+platform.json
+submissions.json
+videos.json
+*.session.json
+
+__pycache__/
+*.pyc
+*.tmp
+_*.py
+_check.js

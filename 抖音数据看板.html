@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>抖音热点与投放看板 · 实时</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" />
+<style>
+  :root{
+    --bg:#08080c; --panel:#111117; --panel-2:#16161e; --line:#24242f;
+    --txt:#eceef4; --sub:#8b8fa3; --red:#fe2c55; --cyan:#25f4ee; --gold:#ffc94d; --green:#2ee06a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(900px 500px at 12% -10%, rgba(254,44,85,.16), transparent 70%),
+      radial-gradient(800px 460px at 88% 0%, rgba(37,244,238,.10), transparent 70%),
+      var(--bg);
+    color:var(--txt);
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    line-height:1.6; padding-bottom:60px;
+  }
+  .wrap{max-width:1280px;margin:0 auto;padding:0 20px;}
+  header{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:rgba(8,8,12,.86);border-bottom:1px solid var(--line);}
+  .hbar{display:flex;align-items:center;gap:14px;height:64px;flex-wrap:wrap;}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px;letter-spacing:.5px;}
+  .logo i{width:12px;height:22px;border-radius:3px;display:block;background:linear-gradient(180deg,var(--cyan),var(--red));box-shadow:-4px 0 0 rgba(37,244,238,.5),4px 0 0 rgba(254,44,85,.5);}
+  .logo em{font-style:normal;font-size:12px;font-weight:400;color:var(--sub);padding-left:6px;border-left:1px solid var(--line);}
+  .hmeta{margin-left:auto;display:flex;align-items:center;gap:9px;font-size:12px;color:var(--sub);flex-wrap:wrap;}
+  .live{display:inline-flex;align-items:center;gap:7px;font-size:12px;padding:5px 11px;border-radius:999px;border:1px solid rgba(46,224,106,.3);background:rgba(46,224,106,.08);color:#8ff0b6;font-weight:500;white-space:nowrap;}
+  .live.off{border-color:rgba(255,201,77,.35);background:rgba(255,201,77,.08);color:#ffd98a;}
+  .live b{width:7px;height:7px;border-radius:50%;background:var(--green);display:block;box-shadow:0 0 0 0 rgba(46,224,106,.6);animation:pl 2s infinite;}
+  .live.off b{background:var(--gold);animation:none;}
+  @keyframes pl{0%{box-shadow:0 0 0 0 rgba(46,224,106,.55);}70%{box-shadow:0 0 0 8px rgba(46,224,106,0);}100%{box-shadow:0 0 0 0 rgba(46,224,106,0);}}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--sub);background:var(--panel);white-space:nowrap;}
+  .chip.ok{color:#8ff0b6;border-color:rgba(46,224,106,.28);background:rgba(46,224,106,.07);}
+  .refresh{font-size:11.5px;padding:5px 11px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:#c9ccd9;cursor:pointer;font-family:inherit;transition:.15s;white-space:nowrap;}
+  .refresh:hover{border-color:#3a3a48;color:#fff;}
+
+  section{margin-top:44px;}
+  .sec-head{display:flex;align-items:flex-end;gap:12px;margin-bottom:18px;flex-wrap:wrap;}
+  .sec-head h2{font-size:19px;font-weight:700;letter-spacing:.3px;}
+  .sec-head h2 span{color:var(--red);}
+  .sec-head p{font-size:12.5px;color:var(--sub);margin-left:auto;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:26px;}
+  .kpi{padding:18px 20px;position:relative;overflow:hidden;}
+  .kpi::after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:rgba(254,44,85,.10);}
+  .kpi:nth-child(2)::after{background:rgba(37,244,238,.08);}
+  .kpi .k{font-size:12px;color:var(--sub);letter-spacing:.4px;}
+  .kpi .v{font-size:30px;font-weight:900;letter-spacing:-.5px;margin:6px 0 2px;font-variant-numeric:tabular-nums;}
+  .kpi .v small{font-size:13px;font-weight:500;color:var(--sub);margin-left:3px;}
+  .kpi .d{font-size:11.5px;color:var(--sub);}
+  .kpi .d b{color:var(--green);font-weight:600;}
+
+  .badge{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:12.5px;color:#c9ccd9;margin-bottom:16px;}
+  .badge b{width:6px;height:6px;border-radius:50%;background:var(--green);display:block;}
+
+  .board{padding:6px 6px 2px;}
+  .row{display:grid;grid-template-columns:38px 1fr 76px 108px;align-items:center;gap:12px;padding:11px 14px;border-radius:11px;transition:.15s;}
+  .row:hover{background:var(--panel-2);}
+  .rk{font-size:13px;font-weight:900;color:var(--sub);font-variant-numeric:tabular-nums;text-align:center;}
+  .row:nth-child(1) .rk{color:var(--red);} .row:nth-child(2) .rk{color:#ff7a45;} .row:nth-child(3) .rk{color:var(--gold);}
+  .tt{font-size:14px;display:flex;align-items:center;gap:9px;overflow:hidden;min-width:0;}
+  .tt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tg{font-size:10.5px;color:var(--sub);border:1px solid var(--line);border-radius:5px;padding:1px 6px;flex:none;}
+  .tag-hot{color:#ff9fb2;border-color:rgba(254,44,85,.35);background:rgba(254,44,85,.10);}
+  .heat{text-align:right;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:#ffd7de;}
+  .bar{height:5px;border-radius:3px;background:#22222c;overflow:hidden;}
+  .bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--red),#ff7a45);transition:width .5s ease;}
+
+  .tracks{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  .trk{padding:18px;display:flex;flex-direction:column;gap:11px;transition:.2s;}
+  .trk:hover{border-color:#34343f;transform:translateY(-2px);}
+  .trk-top{display:flex;align-items:center;gap:9px;}
+  .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;background:#1c1c25;border:1px solid var(--line);}
+  .trk-top b{font-size:14.5px;font-weight:700;}
+  .trk-top .h{margin-left:auto;font-size:11.5px;color:var(--sub);text-align:right;line-height:1.5;}
+  .trk-top .h em{font-style:normal;font-weight:800;color:var(--cyan);font-size:13px;}
+  .kws{display:flex;flex-wrap:wrap;gap:6px;}
+  .kw{font-size:11.5px;padding:3px 9px;border-radius:6px;background:#1a1a23;border:1px solid #262631;color:#c9ccd9;}
+  .kw.hot{background:rgba(254,44,85,.12);border-color:rgba(254,44,85,.34);color:#ff9fb2;}
+  .ins{font-size:12px;color:var(--sub);line-height:1.65;border-top:1px dashed var(--line);padding-top:9px;}
+
+  .gen{display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start;}
+
+  /* 视频成果 */
+  .vbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;font-size:12.5px;color:var(--sub);}
+  .vgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  .vcard{overflow:hidden;display:flex;flex-direction:column;}
+  .vthumb{position:relative;aspect-ratio:9/16;background:#0d0d13;display:grid;place-items:center;overflow:hidden;}
+  .vthumb video{width:100%;height:100%;object-fit:cover;display:block;}
+  .vthumb .ph{color:#4d5162;font-size:12px;text-align:center;line-height:1.8;}
+  .vthumb .dur{position:absolute;right:8px;bottom:8px;font-size:10.5px;background:rgba(0,0,0,.65);color:#fff;border-radius:4px;padding:1px 6px;}
+  .vthumb .pick{position:absolute;left:8px;top:8px;width:20px;height:20px;accent-color:#fe2c55;cursor:pointer;}
+  .vinfo{padding:12px 14px;display:flex;flex-direction:column;gap:7px;flex:1;}
+  .vinfo b{font-size:13px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .vmeta{display:flex;gap:6px;flex-wrap:wrap;}
+  .vstat{font-size:10.5px;padding:1px 7px;border-radius:5px;background:#1c1c25;border:1px solid var(--line);color:var(--sub);}
+  .vstat.ok{color:#8ff0b6;border-color:rgba(46,224,106,.3);background:rgba(46,224,106,.08);}
+  .vstat.bad{color:#ff9fb2;border-color:rgba(254,44,85,.32);background:rgba(254,44,85,.09);}
+  .vact{display:flex;gap:6px;margin-top:auto;}
+  .vact button{flex:1;font-size:11.5px;padding:6px 0;border-radius:7px;border:1px solid var(--line);background:#15151d;color:#c9ccd9;cursor:pointer;font-family:inherit;transition:.15s;}
+  .vact button:hover{border-color:#3a3a48;color:#fff;}
+  .vact button.hi{background:linear-gradient(135deg,#fe2c55,#ff5d7a);border:none;color:#fff;font-weight:600;}
+  .vact button.hi-del{flex:0 0 54px;border-color:rgba(254,44,85,.35);color:#ff8098;}
+  .vact button.hi-del:hover{border-color:#fe2c55;color:#fff;background:rgba(254,44,85,.18);}
+  .form{padding:20px;display:flex;flex-direction:column;gap:14px;}
+  .fld{display:flex;flex-direction:column;gap:6px;}
+  .fld label{font-size:12px;color:var(--sub);letter-spacing:.3px;}
+  .fld input,.fld select,.fld textarea{background:#0d0d13;border:1px solid var(--line);border-radius:9px;padding:10px 12px;color:var(--txt);font-size:13px;font-family:inherit;outline:none;transition:.15s;width:100%;resize:vertical;}
+  .fld input:focus,.fld select:focus,.fld textarea:focus{border-color:var(--red);box-shadow:0 0 0 3px rgba(254,44,85,.12);}
+  .fld select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#6b6f80 50%),linear-gradient(135deg,#6b6f80 50%,transparent 50%);background-position:calc(100% - 17px) 18px,calc(100% - 12px) 18px;background-size:5px 5px;background-repeat:no-repeat;}
+  .btn{border:none;border-radius:10px;padding:11px 18px;font-size:13.5px;font-weight:700;font-family:inherit;cursor:pointer;background:linear-gradient(135deg,#fe2c55,#ff5d7a);color:#fff;box-shadow:0 8px 22px rgba(254,44,85,.24);transition:.18s;letter-spacing:.5px;}
+  .btn:hover{transform:translateY(-1px);}
+  .btn.ghost{background:#1c1c25;border:1px solid var(--line);box-shadow:none;color:#c9ccd9;font-weight:500;}
+  .btn.ghost:hover{border-color:#3a3a48;background:#222230;}
+  .out{padding:20px;min-height:300px;}
+  .out .empty{color:#5b5f70;font-size:13px;text-align:center;padding:70px 10px;line-height:2;}
+  .blk{margin-bottom:18px;} .blk:last-child{margin-bottom:0;}
+  .blk h4{font-size:12px;color:var(--cyan);letter-spacing:1px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:7px;}
+  .blk h4::before{content:"";width:3px;height:12px;border-radius:2px;background:var(--cyan);}
+  .blk p,.blk li{font-size:13px;color:#d3d6e0;line-height:1.85;}
+  .blk ol,.blk ul{padding-left:19px;} .blk li{margin-bottom:3px;}
+  .stag{display:inline-block;font-size:12px;color:#9fe9ff;background:rgba(37,244,238,.09);border:1px solid rgba(37,244,238,.22);border-radius:6px;padding:2px 8px;margin:3px 5px 3px 0;}
+  .kv{display:grid;grid-template-columns:80px 1fr;gap:6px 10px;font-size:12.5px;}
+  .kv i{font-style:normal;color:var(--sub);}
+  .cmt{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border-radius:10px;background:#0f0f15;border:1px solid #22222c;margin-bottom:8px;font-size:13px;line-height:1.7;}
+  .cmt .no{font-size:11px;font-weight:800;color:var(--red);flex:none;padding-top:2px;font-variant-numeric:tabular-nums;}
+  .cmt .txt{flex:1;}
+  .cmt .txt small{display:block;color:#6b6f80;font-size:11px;margin-top:4px;}
+  .copy{flex:none;font-size:11px;color:var(--sub);border:1px solid var(--line);background:#15151d;border-radius:7px;padding:4px 9px;cursor:pointer;font-family:inherit;transition:.15s;}
+  .copy:hover{color:var(--txt);border-color:#3a3a48;}
+
+  .notes{padding:20px 22px;font-size:12.5px;color:var(--sub);line-height:1.9;}
+  .notes b{color:#d3d6e0;font-weight:600;}
+  .notes a{color:#8fd8ff;text-decoration:none;border-bottom:1px dotted #3d6b80;}
+  .notes ol,.notes ul{padding-left:18px;} .notes hr{border:none;border-top:1px solid var(--line);margin:14px 0;}
+  .warn{color:#ffb4a2;}
+  .hint{background:rgba(37,244,238,.06);border:1px solid rgba(37,244,238,.18);border-radius:10px;padding:12px 14px;font-size:12.5px;color:#a9d8e6;line-height:1.85;margin-top:10px;}
+  code{color:#9fe9ff;}
+
+  .toast{position:fixed;left:50%;bottom:40px;transform:translate(-50%,20px);background:#1c1c26;border:1px solid #34343f;color:#e8eaf2;padding:11px 18px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:99;box-shadow:0 10px 30px rgba(0,0,0,.4);}
+  .toast.on{opacity:1;transform:translate(-50%,0);}
+
+  @media (max-width:1080px){
+    .kpis{grid-template-columns:repeat(2,1fr);}
+    .tracks{grid-template-columns:repeat(2,1fr);}
+    .gen{grid-template-columns:1fr;}
+  }
+  @media (max-width:640px){
+    .wrap{padding:0 14px;}
+    .kpis{grid-template-columns:1fr 1fr;gap:10px;}
+    .kpi{padding:14px;} .kpi .v{font-size:23px;}
+    .tracks{grid-template-columns:1fr;}
+    .row{grid-template-columns:26px 1fr 84px;gap:8px;padding:9px 8px;}
+    .row .bar{display:none;}
+    .tt{font-size:13px;} .tg{display:none;}
+    .logo em,.hmeta .chip{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap hbar">
+    <div class="logo"><i></i>抖音热点与投放看板<em>Douyin Growth Board</em></div>
+    <div class="hmeta">
+      <span class="live" id="live"><b></b><span id="live-txt">正在连接实时数据…</span></span>
+      <span class="chip" id="board-time">榜单时间 —</span>
+      <span class="chip" id="acct">抖音号 380094934</span>
+      <button class="refresh" id="btn-login">打开抖音</button>
+      <button class="refresh" id="btn-refresh">立即刷新</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="kpis">
+    <div class="kpi card"><div class="k">在榜热点</div><div class="v" id="k1">—</div><div class="d">抖音热榜实时条目</div></div>
+    <div class="kpi card"><div class="k">榜首热度</div><div class="v" id="k2">—</div><div class="d" id="k2d">—</div></div>
+    <div class="kpi card"><div class="k">覆盖赛道</div><div class="v" id="k3">—</div><div class="d" id="k3d">自动归类</div></div>
+    <div class="kpi card"><div class="k">刷新节奏</div><div class="v" id="k4">60<small>s</small></div><div class="d" id="k4d">—</div></div>
+  </div>
+
+  <section>
+    <div class="sec-head">
+      <h2>热点<span>排行</span></h2>
+      <p>全站实时热榜，每 60 秒自动更新</p>
+    </div>
+    <div class="badge"><b></b>今日实时 · 仅展示可验证的实时数据</div>
+    <div class="board card" id="board"><div class="empty" style="padding:60px;text-align:center;color:#5b5f70">加载中…</div></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>赛道<span>热点关键词</span></h2>
+      <p>由实时榜单自动归纳，红色为该赛道最热词</p>
+    </div>
+    <div class="tracks" id="tracks"></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>短视频<span>投放方案生成</span></h2>
+      <p>选赛道 + 填卖点 → 选题、钩子、脚本、标签与投放配置</p>
+    </div>
+    <div class="gen">
+      <div class="form card">
+        <div class="fld"><label>所属赛道</label><select id="g-track"></select></div>
+        <div class="fld"><label>挂靠热点（可留空）</label><input id="g-hot" placeholder="例如：今日大雪 / 铜锅涮肉" /></div>
+        <div class="fld"><label>产品 / 账号卖点</label><textarea id="g-sell" rows="3" placeholder="例如：羽绒服 90 白鸭绒，399 元，充绒量 180g"></textarea></div>
+        <div class="fld"><label>画面风格（决定出片色调）</label>
+          <select id="g-style">
+            <option value="healing">治愈都市</option>
+            <option value="family">亲情温情</option>
+            <option value="ancient">古风仙侠</option>
+            <option value="hot">热血燃向</option>
+            <option value="comedy">沙雕搞笑</option>
+            <option value="suspense">悬疑惊悚</option>
+            <option value="workplace">职场爽剧</option>
+            <option value="scifi">科幻未来</option>
+          </select>
+        </div>
+        <div class="fld"><label>投放目标</label><select id="g-goal"><option>涨粉破圈</option><option>短视频带货</option><option>直播间引流</option><option>搜索/私信线索</option></select></div>
+        <button class="btn" id="g-run">生成投放方案</button>
+        <button class="btn ghost" id="g-opt">提示词优化</button>
+        <button class="btn ghost" id="g-submit" style="border-color:rgba(37,244,238,.45);color:#8ff5f2">提交到聚光灯出片</button>
+        <button class="btn ghost" id="g-reset">重置</button>
+        <div class="hint" id="g-plat">聚光灯：检测中…</div>
+      </div>
+      <div class="out card" id="g-out">
+        <div class="empty">左侧填好赛道和卖点后点击「生成」<br>会给出 3 个选题角度、3 个黄金 3 秒钩子、一条可直接出片的 18 秒分镜、标题与投放配置</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="videos-sec">
+    <div class="sec-head">
+      <h2>视频<span>成果</span></h2>
+      <p>脚本提交后自动出片并回写；勾选可删除（同时删平台任务）或批量发送抖音</p>
+    </div>
+    <div class="vbar">
+      <span id="vcount">共 0 条</span>
+      <button class="refresh" id="btn-vall">全选</button>
+      <button class="refresh" id="btn-vnone">取消选择</button>
+      <button class="refresh" id="btn-vbatch" style="border-color:rgba(254,44,85,.4);color:#ff9fb2">批量发送抖音</button>
+      <button class="refresh" id="btn-vdel" style="border-color:rgba(254,44,85,.35);color:#ff8098">删除选中</button>
+      <button class="refresh" id="btn-vclear" style="border-color:rgba(254,44,85,.6);color:#fe2c55">一键清除</button>
+      <button class="refresh" id="btn-vrefresh">刷新</button>
+    </div>
+    <div class="vgrid" id="vgrid-pending"></div>
+    <div class="vgrid" id="vgrid"></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>评论<span>钩子生成</span></h2>
+      <p>输入视频主旨，生成能让人想回一句的评论</p>
+    </div>
+    <div class="gen">
+      <div class="form card">
+        <div class="fld"><label>参考视频 / 你在看的内容</label><textarea id="c-topic" rows="3" placeholder="例如：东北博主用冻梨做糖葫芦，评论区都在问甜不甜"></textarea></div>
+        <div class="fld"><label>赛道</label><select id="c-track"></select></div>
+        <div class="fld"><label>钩子类型</label>
+          <select id="c-style">
+            <option value="mix">混合（推荐）</option>
+            <option value="ask">提问求解答</option>
+            <option value="side">站队引战（温和）</option>
+            <option value="add">补充信息/经验</option>
+            <option value="echo">共鸣自述</option>
+          </select>
+        </div>
+        <button class="btn" id="c-run">生成评论话术</button>
+        <button class="btn ghost" id="c-reset">清空</button>
+      </div>
+      <div class="out card" id="c-out">
+        <div class="empty">写下视频内容和赛道，点击生成<br>会输出 5 条不同角度的评论 + 2 条作者回复引导，每条可单独复制</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>接入<span>说明</span></h2></div>
+    <div class="card notes">
+      <b>实时数据</b>
+      <ul>
+        <li>数据源：抖音网页版热榜接口 <code>/web/api/v2/hotsearch/billboard/word/</code>，与 App 热搜榜同源，返回 50 条实时词、热度值与榜单时间。</li>
+        <li>刷新：本地服务每 60 秒拉取，页面每 60 秒轮询；顶部显示实时状态、榜单时间与倒计时。</li>
+        <li>该接口只允许抖音自家域名跨域，公网页面直连会被浏览器拦截，所以由本地服务转发。</li>
+      </ul>
+      <div class="hint">顶部若是「快照模式」，说明本地服务没启动：双击目录里的 <b>启动看板.cmd</b>，页面会自动从 http://127.0.0.1:8765 打开并进入实时模式。</div>
+      <hr />
+      <b>关于「本月 / 本季」</b>
+      <p>这两栏无法实时获取（抖音没有开放月榜/季榜接口），此前展示的是公开资料整理的样本。按你的要求，<b>已从看板中移除</b>，页面只保留可验证的实时数据。</p>
+      <hr />
+      <b>关于账号 380094934</b>
+      <p>抖音号是公开标识，不是登录凭证。点击右上角「打开抖音」，会用<b>独立的浏览器配置目录</b>打开抖音：<b>第一次需要你扫码登录一次</b>，登录态保存在本机 <code>.browser_profile</code> 目录，之后打开就是已登录状态，不用再扫码。这个目录只在本机，不会上传。</p>
+      <p class="warn">做不到的部分要说清楚：没有密码和短信验证码，无法「静默自动登录」；用脚本绕验证码属于违规，也不会做。看板本身不抓取你的私密数据，只做热点与内容策划。</p>
+      <hr />
+      <b class="warn">关于自动评论</b>
+      <p>批量脚本评论属于平台治理行为，会限流、封号，也会拉低真实互动率。这里提供的是评论钩子生成器，发布仍由人工完成；建议单账号每日 ≤ 20 条、同一视频 ≤ 1 条。</p>
+      <hr />
+      <b>数据说明</b>
+      <p>赛道归类按关键词规则自动匹配，个别词可能归错；热度值为接口原始 hot_value，已按万/亿换算展示。</p>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   1. 工具
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const el = (tag, cls, html) => { const e=document.createElement(tag); if(cls) e.className=cls; if(html!==undefined) e.innerHTML=html; return e; };
+const fmtHot = v => v>=100000000 ? (v/100000000).toFixed(2)+"亿" : (v/10000).toFixed(1)+"万";
+const pick = (arr,n) => { const a=[...arr]; const r=[]; while(r.length<n&&a.length) r.push(a.splice(Math.floor(Math.random()*a.length),1)[0]); return r; };
+const pad = n => String(n).padStart(2,"0");
+let toastTimer = null;
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("on"), 3200);
+}
+
+/* =========================================================
+   2. 兜底快照（本地服务未启动时）
+   ========================================================= */
+const SNAPSHOT = {
+  active_time: "2026-12-07 13:34:26",
+  words: [
+    ["特朗普回应华人厨师被殴身亡",12105956],["上海男篮裁掉拉塞尔",12105801],["多款国产新装备在航展首秀",12075515],
+    ["今日大雪",11225119],["第十六届中国航展",10653396],["AG卫冕2026CFS冠军",10494521],["有一种美叫故宫雪",9364931],
+    ["绿龙战胜MOUZ",9320728],["马竞5:6贝蒂斯",9241906],["雪中悍刀行动画定档",9184488],["江西萍乡一烟花爆竹厂发生爆炸",9130916],
+    ["湖人117:113险胜雷霆",9124485],["警惕养老类APP诈骗",9121802],["吴宜泽获斯诺克英锦赛亚军",9113246],["全景沉浸式看中国航展",9099861],
+    ["浪琴表向赵丽颖致歉",8959827],["美股12月7日启动23小时交易",8732006],["王楚钦2:1战胜张本智和",8713577],["火箭主场121:110战胜太阳",8531414],
+    ["热刺1:1阿森纳",8203979],["国乒夺冠后集体打包熊猫玩偶",7838094],["所有人感受黄轩旧照的权威",7824757],["甲亢哥用中文宣布上海直播计划",7802029],
+    ["一代人有一代人的电子手办",7799358],["必须找个图配金志文的硬曲小熊",7794947],["叮铃铃一响硬照出场",7777766],["北京下雪董宇辉耍起",7770928],
+    ["宋威龙工作室发声抵制AI盗用肖像",7765137],["我曾想一路的往上高飞",7759771],["大同古城落雪氛围感拉满",7756128],["老四又整上“疯狂”新综艺了",7755654],
+    ["爸妈勇闯后浪秘密基地",7755391],["女明星神图单发系列好养眼",7753122],["北京初雪穿什么",7752818],["一起感受赵露思的神图单发",7749846],
+    ["喜人初雪cha",7747819],["南翔江寻千联手打造巨型花馍",7746497],["环球影城下雪秒变霍格沃茨",7738386],["初雪这天当然要跳初雪",7737900],
+    ["这个男明星神图单发系列夯爆了",7728896],["谁把奶龙带进了雪仗大战",7727815],["车窗外已经是一片白雪茫茫",7727004],["深圳洲同学party太夯了",7724397],
+    ["天南地北我在北京赏雪",7721789],["用破古西坡哟打开冬日穿搭",7718080],["低饱和淡人一周穿搭分享",7717544],["13位暖妈手搓全粉生贺团片",7706933],
+    ["火旺动画首播观后感",7704944],["一周不重样的古早韩系穿搭",7703280],["初雪自动触发铜锅涮肉",7701540]
+  ]
+};
+
+/* =========================================================
+   3. 赛道规则
+   ========================================================= */
+const TRACK_RULES = [
+  {name:"美食", icon:"🍲", kw:["涮肉","花馍","美食","火锅","好吃","夜宵","咖啡","奶茶","面","菜","吃"],
+   ins:"天气越冷「热乎感」越吃香；沸腾声 + 哈气是天然的 3 秒钩子。"},
+  {name:"电竞游戏", icon:"🎮", kw:["CFS","MOUZ","Major","绿龙","战队","开黑","手游","版本","赛点","选手","冠军赛"],
+   ins:"赛事与版本更新是两条主线；30 秒一个上分技巧完播率最高。"},
+  {name:"影剧综娱", icon:"🎬", kw:["综艺","动画","定档","首播","上映","剧","工作室","番","导演","票房","演唱会","首映"],
+   ins:"「细节伏笔 + 拉片」是二创最容易起量的结构；先给结论再拆证据。"},
+  {name:"美妆时尚", icon:"💄", kw:["穿搭","妆","硬照","变装","护肤","发型","口红","造型","神图","单发"],
+   ins:"「一件衣服三种穿法」「原相机左右脸对比」是最稳的收藏型内容。"},
+  {name:"文旅出行", icon:"✈️", kw:["航展","故宫","环球影城","古城","雪景","旅行","景区","赏雪","打卡","文旅","大雪","下雪"],
+   ins:"本地人视角 + 具体机位，比「绝美」形容词有用得多。"},
+  {name:"数码科技", icon:"📱", kw:["手办","装备","手机","电脑","AI","相机","芯片","机器人","模型","眼镜"],
+   ins:"开箱 + 一个极端场景最好用；纯参数对比已疲软。"},
+  {name:"汽车", icon:"🚗", kw:["汽车","新车","续航","新能源","车主","自驾","车"]},
+  {name:"体育赛事", icon:"🏆", kw:["男篮","足球","斯诺克","国乒","夺冠","冠军","亚军","战胜","英锦赛","湖人","马竞","贝蒂斯","阿森纳","热刺","火箭","雷霆","王楚钦","比赛","球","打包"],
+   ins:"赛事热度峰值短、爆发猛，24 小时内出「名场面 + 情绪总结」最好。"},
+  {name:"财经社会", icon:"📈", kw:["美股","股市","经济","诈骗","爆炸","政策","通报","回应","裁员","退市","交易","消费"],
+   ins:"「普通人视角 + 三个数字」最容易破圈；别只复述新闻。"},
+  {name:"宠物母婴", icon:"🐾", kw:["猫","狗","宠物","萌娃","奶龙","带娃","宝宝"]},
+  {name:"情感生活", icon:"💬", kw:["想念","人生","情绪","孤独","成年","回忆","心事","高飞","爸妈"]}
+];
+
+/* =========================================================
+   4. 状态与渲染
+   ========================================================= */
+let LIVE = null, countdown = 60;
+
+function classify(word){
+  for(const t of TRACK_RULES){
+    for(const k of t.kw){ if(word.includes(k)) return t.name; }
+  }
+  return "其他";
+}
+function normalize(words){
+  return words.map((w,i)=>{
+    const word = Array.isArray(w) ? w[0] : w.word;
+    const hot  = Array.isArray(w) ? w[1] : w.hot;
+    return {word, hot, tag: classify(word), rank:i+1};
+  });
+}
+function currentList(){ return LIVE ? LIVE.words : normalize(SNAPSHOT.words); }
+
+function renderBoard(){
+  const box = $("#board"); box.innerHTML = "";
+  const list = currentList();
+  if(!list.length){ box.innerHTML = '<div style="padding:60px;text-align:center;color:#5b5f70">暂无数据，稍后自动重试</div>'; return; }
+  const max = list[0].hot || Math.max(...list.map(x=>x.hot));
+  list.forEach((it,i)=>{
+    const row = el("div","row");
+    row.appendChild(el("div","rk", String(i+1)));
+    const tt = el("div","tt");
+    tt.appendChild(el("span","", it.word));
+    tt.appendChild(el("span","tg"+(i<10?" tag-hot":""), it.tag));
+    row.appendChild(tt);
+    row.appendChild(el("div","heat", fmtHot(it.hot)));
+    const bar = el("div","bar"); bar.appendChild(el("i")).style.width = Math.max(5, it.hot/max*100)+"%";
+    row.appendChild(bar);
+    box.appendChild(row);
+  });
+}
+
+function computeTracks(){
+  const list = currentList();
+  const map = {};
+  list.forEach(w=>{
+    (map[w.tag] = map[w.tag] || {name:w.tag, words:[], heat:0, count:0});
+    map[w.tag].words.push(w); map[w.tag].heat += w.hot; map[w.tag].count += 1;
+  });
+  return Object.values(map).filter(t=>t.name!=="其他").sort((a,b)=>b.heat-a.heat)
+    .map(t=>({...t, words: t.words.sort((a,b)=>b.hot-a.hot).slice(0,6),
+      icon:(TRACK_RULES.find(r=>r.name===t.name)||{}).icon||"🔥",
+      ins:(TRACK_RULES.find(r=>r.name===t.name)||{}).ins||"该赛道本期在榜较分散，建议结合高热单条做二次解读。"}));
+}
+
+function renderTracks(){
+  const box = $("#tracks"); box.innerHTML = "";
+  computeTracks().forEach(t=>{
+    const c = el("div","trk card");
+    const top = el("div","trk-top");
+    top.appendChild(el("div","ic", t.icon));
+    top.appendChild(el("b","", t.name));
+    top.appendChild(el("div","h", '在榜 <em>'+t.count+'</em> 条<br>热度 '+fmtHot(t.heat)));
+    c.appendChild(top);
+    const kws = el("div","kws");
+    t.words.forEach((w,i)=> kws.appendChild(el("span","kw"+(i===0?" hot":""), w.word)));
+    c.appendChild(kws);
+    c.appendChild(el("div","ins", t.ins));
+    box.appendChild(c);
+  });
+}
+
+function renderKPI(){
+  const list = currentList(), tracks = computeTracks();
+  $("#k1").innerHTML = list.length + "<small>条</small>";
+  if(list[0]){
+    const s = fmtHot(list[0].hot);
+    $("#k2").innerHTML = s.replace(/(万|亿)$/,"") + "<small>" + s.slice(-1) + "</small>";
+    $("#k2d").textContent = list[0].word.slice(0,16) + (list[0].word.length>16?"…":"");
+  }
+  $("#k3").innerHTML = tracks.length + "<small>个</small>";
+  $("#k3d").textContent = tracks.slice(0,2).map(t=>t.name).join(" / ") + " 领跑";
+  $("#k4d").textContent = LIVE ? "上次更新 " + timeStr(LIVE.fetched_at) : "当前为快照数据";
+}
+
+function timeStr(ts){
+  const d = ts ? new Date(ts*1000) : new Date();
+  return pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());
+}
+function setStatus(live){
+  const box = $("#live"), txt = $("#live-txt");
+  if(live){
+    box.classList.remove("off");
+    txt.textContent = "实时 · " + timeStr(LIVE.fetched_at) + " 更新";
+    $("#board-time").textContent = "榜单时间 " + (LIVE.active_time||"—").slice(5);
+  }else{
+    box.classList.add("off");
+    txt.textContent = "快照模式 · 本地服务未启动";
+    $("#board-time").textContent = "榜单时间 " + (SNAPSHOT.active_time||"").slice(5);
+  }
+}
+
+/* =========================================================
+   5. 数据拉取
+   ========================================================= */
+const API = "/api" + "/hot";
+async function loadLive(manual){
+  try{
+    const res = await fetch(API, {cache:"no-store"});
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    const j = await res.json();
+    if(!j.ok || !j.words || !j.words.length) throw new Error(j.error || "空数据");
+    LIVE = {active_time:j.active_time, words:normalize(j.words), fetched_at:j.fetched_at || Date.now()/1000};
+    setStatus(true);
+  }catch(e){
+    if(!LIVE) setStatus(false);
+  }
+  renderKPI(); renderTracks(); renderBoard();
+  if(manual) countdown = 60;
+}
+$("#btn-refresh").addEventListener("click", ()=> loadLive(true));
+
+/* =========================================================
+   6. 账号：打开已保存登录态的抖音
+   ========================================================= */
+const ACCOUNT_API = "/api" + "/account";
+const OPEN_API = "/api" + "/open-douyin";
+
+async function loadAccount(){
+  try{
+    const r = await fetch(ACCOUNT_API, {cache:"no-store"});
+    if(!r.ok) throw new Error();
+    const j = await r.json();
+    $("#acct").textContent = "抖音号 " + j.douyin_id;
+    $("#acct").classList.toggle("ok", !!j.logged_in);
+    $("#btn-login").textContent = j.logged_in ? "打开抖音（已登录）" : "登录抖音";
+  }catch(e){
+    $("#acct").textContent = "抖音号 380094934";
+  }
+}
+$("#btn-login").addEventListener("click", async ()=>{
+  try{
+    const r = await fetch(OPEN_API, {cache:"no-store"});
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    if(!j.ok) throw new Error(j.error || "打开失败");
+    toast(j.first_time
+      ? "已打开抖音，首次请用手机扫码登录；登录态会保存在本机，下次免登录"
+      : "已打开抖音（复用本机登录态）");
+    setTimeout(loadAccount, 1500);
+  }catch(e){
+    toast("需要本地服务支持：请双击「启动看板.cmd」后在 http://127.0.0.1:8765 使用");
+  }
+});
+
+/* =========================================================
+   7. 视频成果
+   ========================================================= */
+const VIDEOS_API = "/api" + "/videos";
+const PUBLISH_API = "/api" + "/publish";
+let VIDEOS = [], SUBS = [];
+
+async function loadVideos(){
+  let served = false;
+  try{
+    const r = await fetch(VIDEOS_API, {cache:"no-store"});
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    VIDEOS = j.videos || [];
+    served = true;
+  }catch(e){
+    /* 保留上次数据；线上快照模式下会显示空态 */
+  }
+  if(!served){
+    /* 静态托管（如 Gitee Pages）：读同目录的演示清单，视频走相对路径 */
+    try{
+      const d = await (await fetch("videos.demo.json", {cache:"no-store"})).json();
+      const arr = Array.isArray(d) ? d : (d.videos || []);
+      VIDEOS = arr.map(v=>Object.assign({}, v, {
+        url: v.file ? "media/" + v.file : "", exists: !!v.file
+      }));
+    }catch(e2){ /* 没有演示清单就保持空态 */ }
+  }
+  try{
+    const r2 = await fetch("/api/submissions", {cache:"no-store"});
+    const j2 = await r2.json();
+    SUBS = Array.isArray(j2) ? j2 : (j2.submissions || []);
+  }catch(e){ SUBS = []; }
+  renderVideos(); renderPending();
+}
+
+function renderPending(){
+  const box = $("#vgrid-pending"); if(!box) return;
+  box.innerHTML = "";
+  const done = new Set(VIDEOS.map(v=>v.id));
+  const pend = SUBS.filter(s=>["generating","failed"].includes(s.status) && !done.has(s.id));
+  $("#vcount").textContent = "共 " + VIDEOS.length + " 条" + (pend.length ? "（出片中 " + pend.length + "）" : "");
+  pend.forEach(s=>{
+    const c = el("div","vcard card");
+    const th = el("div","vthumb");
+    th.appendChild(el("div","ph", s.status==="failed" ? "出片失败" : "生成中…<br>" + (s.stage || "排队中")));
+    th.appendChild(el("div","dur", (s.shots||4) + "×" + (s.seconds||5) + "s"));
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.className = "pick pend"; cb.dataset.id = s.id;
+    th.appendChild(cb);
+    c.appendChild(th);
+    const info = el("div","vinfo");
+    info.appendChild(el("b","", s.title || s.id));
+    const meta = el("div","vmeta");
+    if(s.track) meta.appendChild(el("span","vstat", s.track));
+    meta.appendChild(el("span","vstat " + (s.status==="failed"?"bad":"ok"),
+                        s.status==="failed" ? "失败" : "生成中"));
+    if(s.platform_job) meta.appendChild(el("span","vstat", s.platform_job.slice(-4)));
+    info.appendChild(meta);
+    if(s.status==="failed" && s.error){
+      const e = el("div","", s.error.slice(0,80)); e.style.cssText="color:#ff8098;font-size:11.5px;margin-top:4px";
+      info.appendChild(e);
+    }
+    const act = el("div","vact");
+    const b3 = document.createElement("button"); b3.textContent = (s.status==="failed"?"移除":"取消并删除"); b3.className = "hi-del";
+    b3.addEventListener("click", ()=> deleteVideos([s.id], false));
+    act.appendChild(b3);
+    info.appendChild(act);
+    c.appendChild(info);
+    box.appendChild(c);
+  });
+}
+
+function renderVideos(){
+  const box = $("#vgrid"); box.innerHTML = "";
+  $("#vcount").textContent = "共 " + VIDEOS.length + " 条";
+  if(!VIDEOS.length){
+    box.innerHTML = '<div class="card" style="padding:40px;text-align:center;color:#5b5f70;grid-column:1/-1;font-size:13px;line-height:2">'
+      + '暂无视频。技能 douyin-hot-video-pipeline 生成完成后会回写到这里：<br>'
+      + 'pipeline.py push --id &lt;任务号&gt;</div>';
+    return;
+  }
+  VIDEOS.forEach(v=>{
+    const c = el("div","vcard card");
+    const th = el("div","vthumb");
+    if(v.url){
+      const vd = document.createElement("video");
+      vd.src = v.url; vd.muted = true; vd.playsInline = true; vd.preload = "metadata";
+      vd.addEventListener("mouseenter", ()=> vd.play().catch(()=>{}));
+      vd.addEventListener("mouseleave", ()=>{ vd.pause(); vd.currentTime = 0; });
+      th.appendChild(vd);
+    }else{
+      th.appendChild(el("div","ph", "暂无预览<br>" + (v.file ? "文件未就位" : "未生成文件")));
+    }
+    th.appendChild(el("div","dur", (v.duration||0) + "s"));
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.className = "pick"; cb.dataset.id = v.id;
+    cb.checked = false;
+    th.appendChild(cb);
+    c.appendChild(th);
+
+    const info = el("div","vinfo");
+    info.appendChild(el("b","", v.title || v.id));
+    const meta = el("div","vmeta");
+    meta.appendChild(el("span","vstat", v.track || "—"));
+    meta.appendChild(el("span","vstat " + (v.status==="generated"?"ok":"bad"),
+                         v.status==="generated" ? "已生成" : (v.status || "未知")));
+    if(v.attempts) meta.appendChild(el("span","vstat","第 "+v.attempts+" 次"));
+    if(v.publish === "published") meta.appendChild(el("span","vstat ok","已发布"));
+    info.appendChild(meta);
+
+    const act = el("div","vact");
+    const b1 = document.createElement("button"); b1.textContent = "单条发送"; b1.className = "hi";
+    b1.addEventListener("click", ()=> publish([v.id]));
+    const b2 = document.createElement("button"); b2.textContent = "看脚本";
+    b2.addEventListener("click", ()=> toast(v.script ? v.script.replace(/\n/g," / ").slice(0,110) + "…" : "该条没有脚本记录"));
+    const b3 = document.createElement("button"); b3.textContent = "删除"; b3.className = "hi-del";
+    b3.addEventListener("click", ()=> deleteVideos([v.id], false));
+    act.appendChild(b1); act.appendChild(b2); act.appendChild(b3);
+    info.appendChild(act);
+
+    c.appendChild(info);
+    box.appendChild(c);
+  });
+}
+
+async function publish(ids){
+  if(!ids || !ids.length) return toast("先勾选要发送的视频");
+  try{
+    const r = await fetch(PUBLISH_API, {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ids})
+    });
+    const j = await r.json();
+    if(!j.ok) throw new Error(j.error || "入队失败");
+    toast("已加入发送队列 " + j.queued + " 条，请在创作中心确认发布");
+  }catch(e){
+    toast("需要本地服务：请双击「启动看板.cmd」后在 127.0.0.1 使用");
+  }
+}
+
+/* =========================================================
+   8. 投放方案生成
+   ========================================================= */
+const TEMPLATES = {
+  "美食":{angles:["{hot}这口，南方人第一次吃是什么反应","15 分钟复刻 {hot}，成本不到 20 块","{sell} 我连吃七天，说点实话"],
+    hooks:["听见这个咕嘟声，你就该饿了。","外面零下，屋里这锅刚开。","这道菜我妈做了二十年，我第一次复刻成功。"],
+    tags:["#冬日美食","#一人食","#深夜食堂","#家常菜","#复刻"]},
+  "电竞游戏":{angles:["{hot}之后，这套阵容还能不能打","新版本第一天，我用 {sell} 上了三段","这波操作解说喊了三遍，我拆给你看"],
+    hooks:["这个点位 90% 的人不知道。","别急着换英雄，先改这一个设置。","三分钟，教你打完这局翻盘。"],
+    tags:["#游戏","#上分技巧","#赛事解说","#新版本","#开黑"]},
+  "影剧综娱":{angles:["{hot}里最被低估的一场戏","把 {hot} 的细节扒一遍，埋了 5 个伏笔","{sell} 凭什么让人二刷"],
+    hooks:["这段我拉回去看了四遍。","先说结论：这不是爽剧，是恐怖片。","弹幕都在笑，只有我在冒冷汗。"],
+    tags:["#影视解说","#细节解读","#二创","#追剧","#名场面"]},
+  "美妆时尚":{angles:["{hot}，普通脸能不能抄？我拿素颜做了对照组","同一件衣服三种穿法：通勤/约会/见家长","{sell} 上身一周，好的坏的一起说"],
+    hooks:["别急着买，先看这张原相机对比图。","同一件外套，我能让它看起来像三件。","158，但我从不穿高跟鞋。"],
+    tags:["#穿搭公式","#原相机实测","#秋冬穿搭","#平价替代","#变装"]},
+  "文旅出行":{angles:["{hot}，本地人告诉你怎么玩才不踩坑","花 {sell} 在 {hot} 玩两天，账单我拍下来了","雪天的 {hot}，比照片还夸张"],
+    hooks:["这个机位，99% 的游客都不知道。","先说结论：别在正门排队。","零下八度，我在这儿站了两个小时。"],
+    tags:["#旅行攻略","#雪景","#城市漫步","#小众机位","#周末去哪儿"]},
+  "数码科技":{angles:["{sell} 开箱：我拿它拍了 24 小时第一视角","{hot} 到底是不是智商税？用了 7 天","同价位三台盲测，最后我留下了这台"],
+    hooks:["刚拆封，先说三个缺点。","用了七天，我退了又买回来。","别买之前，先看这段实拍画质。"],
+    tags:["#开箱","#数码测评","#第一视角","#真实体验","#好物推荐"]},
+  "汽车":{angles:["{sell} 落地多少钱？我把报价单拍下来了","雪天开 {hot} 上高速，和宣传差多少","10 万级家用车怎么选：6 条不能妥协的底线"],
+    hooks:["真实落地价，比销售说的少 8000。","零下 8 度，我把电车开上了高速。","别听销售的，先看这三个数字。"],
+    tags:["#汽车","#落地价","#冬日用车","#新能源","#买车避坑"]},
+  "体育赛事":{angles:["{hot} 的三个名场面，最后一个我看了十遍","夺冠那 10 秒，现场到底有多吵","从 {sell} 看这届比赛，赢在哪一拍"],
+    hooks:["这一拍下去，全场都站起来了。","0.02 秒，差的就是这 0.02 秒。","别眨眼，最后三秒才是重点。"],
+    tags:["#体育","#夺冠时刻","#名场面","#赛场直击","#国乒"]},
+  "财经社会":{angles:["{hot} 背后，普通人最该看懂的一点","{sell} 这条别只看热闹，看三个数字","这件事和你的钱包有什么关系"],
+    hooks:["先说结论：这事跟你有关。","三个数字，看完你就明白了。","别被标题带跑，真正的原因在这。"],
+    tags:["#热点解读","#普通人视角","#财经","#避坑","#政策"]},
+  "宠物母婴":{angles:["我家猫把自己塞进了 {hot}，我怀疑它在考试","带娃和带狗同时出门，我包里装了什么","{sell} 用了 30 天，狗子和我都变了"],
+    hooks:["它已经在这个盒子里待了 40 分钟。","养宠三年，最后悔买的是这个。","凌晨三点，它又在我脸上坐下了。"],
+    tags:["#萌宠日常","#养宠经验","#带娃日常","#宠物友好","#搞笑宠物"]},
+  "情感生活":{angles:["{hot}：我想明白了一件事，可能你也有过","30 岁以后，我把 {sell} 从人生清单里划掉了","那天下雪，我终于把这句话说出去了"],
+    hooks:["有件事我憋了三年，今天想说完。","如果你也在深夜反复看聊天记录，这条是给你的。","我妈昨天问我一句话，我哭了半小时。"],
+    tags:["#情感","#情绪价值","#成年人的世界","#自我成长","#深夜emo"]},
+  "其他":{angles:["{hot}，我从外行视角说说看到了什么","把 {hot} 拆成三步，普通人也能用","{sell} 实测 7 天，说点实话"],
+    hooks:["先说结论，再讲原因。","这条没什么技巧，全是实话。","别急着划走，最后一句才是重点。"],
+    tags:["#热点","#真实体验","#干货分享","#生活记录","#日常"]}
+};
+
+const GOALS = {
+  "涨粉破圈":{time:"12:00–13:30 / 20:00–23:00",kol:"尾部 10–50 万粉 ×5 起量，头部 ×1 背书",budget:"60% 内容加热 + 30% 达人 + 10% 追投跑量素材",judge:"24h 完播率 ≥ 25%、互动率 ≥ 4% 才追投",num:"一次备 6–9 条，同钩子不同开头"},
+  "短视频带货":{time:"19:00–22:30，次日 11:00–12:00 补量",kol:"垂类中腰部 ×3 + 素人铺量 ×10",budget:"70% 成交型素材 + 20% 达人分销 + 10% 搜索承接",judge:"点击率 ≥ 6%、GPM 达标再放量",num:"每个卖点 3 版，先测钩子再测价格"},
+  "直播间引流":{time:"开播前 90 分钟集中放量，19:30 / 21:30 两峰",kol:"自播切片为主 + 达人预热 1 条",budget:"50% 引流素材 + 30% 直播加热 + 20% 千川拉新",judge:"进房率 ≥ 8%、停留 ≥ 45 秒才加投",num:"切 5 个福利点做 5 条不同开头"},
+  "搜索/私信线索":{time:"09:00–11:00 / 14:00–18:00 工作时段",kol:"专业人设号自产 + 行业达人 ×2",budget:"40% 内容加热 + 40% 搜索广告 + 20% 达人",judge:"私信开口率 ≥ 3%、留资成本下降再扩量",num:"按「痛点问题」各拍 1 条，共 5 条"}
+};
+
+const CLOSERS = {
+  "美食":"你家今晚吃什么？评论区说一声。", "电竞游戏":"你要用哪套？先收藏，别打完再找。",
+  "影剧综娱":"你第一遍看懂了吗？", "美妆时尚":"你会怎么搭？", "文旅出行":"你去的时候，记得赶这个点。",
+  "数码科技":"你更在意哪一点？", "汽车":"你所在的城市，落地多少？", "体育赛事":"你还记得哪一场？",
+  "财经社会":"这事跟你有关吗？", "宠物母婴":"你家也这样吗？", "情感生活":"你是不是也这样？",
+  "其他":"你怎么看？"
+};
+const TITLE_TMPL = {
+  "美食":(h,s)=>h+"这天，最该做的是这锅",
+  "电竞游戏":(h,s)=>h+"这波，先把设置改对",
+  "影剧综娱":(h,s)=>h+"里最被低估的那三秒",
+  "美妆时尚":(h,s)=>h+"怎么穿，158 也能撑住",
+  "文旅出行":(h,s)=>h+"，这个机位没人告诉你",
+  "数码科技":(h,s)=>h+"，先说三个缺点",
+  "汽车":(h,s)=>h+"，真实落地价在这",
+  "体育赛事":(h,s)=>h+"，最后三秒才是重点",
+  "财经社会":(h,s)=>h+"，先说结论",
+  "宠物母婴":(h,s)=>h+"，养了三年才懂",
+  "情感生活":(h,s)=>h+"这天，我憋了三年的话"
+};
+let LAST_PLAN = null, PLAT = null;
+const OPT_API = "/api/optimize", SUBMIT_API = "/api/platform/submit", DEL_API = "/api/videos/delete";
+
+async function loadPlatform(){
+  const box = $("#g-plat");
+  try{
+    const r = await fetch("/api/platform/status", {cache:"no-store"});
+    const j = await r.json(); PLAT = j;
+    if(j.logged_in){
+      box.textContent = "聚光灯已连接 · " + (j.style_label||"") + " · " + j.shots + " 镜 × " + j.seconds + " 秒 · 队列中 " + (j.running||0) + " 条";
+      box.style.color = "";
+      if(!$("#g-style").dataset.set){ $("#g-style").value = j.style || "healing"; $("#g-style").dataset.set = "1"; }
+    }else{
+      box.textContent = "聚光灯未登录：在技能目录跑一次 pipeline.py login 后再刷新";
+      box.style.color = "#ff8098";
+    }
+  }catch(e){
+    box.textContent = "静态演示版：只展示页面与方案生成；出片、优化、删除需在本机运行 启动看板.cmd";
+    box.style.color = "#8b90a3";
+  }
+}
+
+async function optimizePlan(){
+  if(!LAST_PLAN) return toast("先点「生成投放方案」，才有脚本可优化");
+  const btn = $("#g-opt"), old = btn.textContent;
+  btn.disabled = true; btn.textContent = "优化中…";
+  try{
+    const r = await fetch(OPT_API, {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({text: LAST_PLAN.script, style: LAST_PLAN.style})});
+    const j = await r.json();
+    if(!j.ok) throw new Error(j.error || "优化失败");
+    LAST_PLAN.brief = j.text;
+    const box = el("div","blk");
+    box.appendChild(el("h4","","提示词优化 · 导演简报（提交出片时一并送去）"));
+    const p = el("p","", j.text); box.appendChild(p);
+    const tip = el("p","", "简报只负责情绪线与画面感；人物、场景、只留两层字这些硬约束在提交时自动追加，不会被简报覆盖。口播仍是上面那四句。");
+    tip.style.color = "#8b90a3"; tip.style.fontSize = "12px";
+    box.appendChild(tip);
+    $("#g-out").appendChild(box);
+    toast("已优化，点「提交到聚光灯出片」即可");
+  }catch(e){
+    toast(e.message || "优化失败：检查平台登录");
+  }finally{
+    btn.disabled = false; btn.textContent = old;
+  }
+}
+
+async function submitPlan(){
+  if(!LAST_PLAN) return toast("先点「生成投放方案」");
+  const btn = $("#g-submit"), old = btn.textContent;
+  if(!confirm("提交到聚光灯出片？\n标题：" + LAST_PLAN.title + "\n脚本：" + LAST_PLAN.script.slice(0,60) + "…\n\n出片是长任务，通常排队 10-40 分钟，完成后自动回到下面的「视频成果」。")) return;
+  btn.disabled = true; btn.textContent = "提交中…";
+  try{
+    const r = await fetch(SUBMIT_API, {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify(Object.assign({shots:4, seconds:5}, LAST_PLAN))});
+    const j = await r.json();
+    if(!j.ok) throw new Error(j.error || "提交失败");
+    const box = el("div","blk");
+    box.appendChild(el("h4","","已提交出片 · 平台任务 " + j.platform_job));
+    box.appendChild(el("p","","平台正在排队生成，出片后会自动出现在「视频成果」，不需要手动下载。"));
+    $("#g-out").appendChild(box);
+    toast("已提交，平台任务 " + j.platform_job);
+    setTimeout(loadVideos, 4000);
+  }catch(e){
+    toast(e.message || "提交失败：检查平台是否启动、是否已登录");
+  }finally{
+    btn.disabled = false; btn.textContent = old;
+  }
+}
+
+async function deleteVideos(ids, all){
+  const msg = all ? "一键清除会删除全部视频，并同步删除聚光灯上的任务，不可恢复。继续？"
+                  : "删除选中的 " + ids.length + " 条视频，并同步删除聚光灯上的任务，不可恢复。继续？";
+  if(!confirm(msg)) return;
+  try{
+    const r = await fetch(DEL_API, {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify(all ? {all:true} : {ids})});
+    const j = await r.json();
+    if(!j.ok) throw new Error(j.error || "删除失败");
+    const fail = (j.results||[]).filter(x=>x.platform==="failed");
+    toast("已删除 " + j.deleted + " 条" + (fail.length ? "，其中 " + fail.length + " 条平台任务删除失败" : ""));
+    loadVideos();
+  }catch(e){
+    toast(e.message || "删除失败：检查本地服务");
+  }
+}
+
+function genPlan(){
+  const name = $("#g-track").value;
+  const tpl = TEMPLATES[name] || TEMPLATES["其他"];
+  const hot = ($("#g-hot").value||"").trim();
+  const sell = ($("#g-sell").value||"").trim() || "你的产品";
+  const goal = $("#g-goal").value;
+  const g = GOALS[goal];
+  const fill = s => s.replace(/\{hot\}/g, hot||"这个热点").replace(/\{sell\}/g, sell);
+  const angles = pick(tpl.angles,3).map(fill);
+  const hooks = pick(tpl.hooks,3);
+  const tags = pick(tpl.tags,4);
+  const hotTag = hot ? " #" + hot.replace(/\s+/g,"") : "";
+
+  const out = $("#g-out"); out.innerHTML = "";
+  const add = (title,node)=>{ const b=el("div","blk"); b.appendChild(el("h4","",title)); b.appendChild(node); out.appendChild(b); };
+
+  const ol1 = el("ol"); angles.forEach(a=>ol1.appendChild(el("li","",a))); add("推荐选题 · 3 个", ol1);
+  const ol2 = el("ol"); hooks.forEach(a=>ol2.appendChild(el("li","",a))); add("黄金 3 秒钩子 · 选 1 个开头", ol2);
+
+  const sc = el("div");
+  const closer = CLOSERS[name] || "你怎么看？";
+  const beats = [
+    ["0–4s｜钩子", hooks[0]],
+    ["4–9s｜场景", hooks[1]],
+    ["9–14s｜情绪", hooks[2] || hooks[1]],
+    ["14–18s｜互动", closer]
+  ];
+  sc.innerHTML = '<p>' + beats.map(b=>'<b>'+b[0]+'</b>　'+b[1]).join('<br>') +
+    '<br><b>字幕</b>　只留两层：首帧顶部标题 + 底部口播字幕；画面中部不压字、不叠任何数字与字卡' +
+    '<br><b>人物与场景</b>　四镜同一个人、同一套衣服、同一场景与光线，不换人不换天' +
+    '<br><b>出片参数</b>　竖屏 9:16 · 720P · 4 镜 × 5 秒 · 风格「' + $("#g-style").selectedOptions[0].textContent + '」</p>';
+  add("分镜脚本 · 18 秒（一镜一句，可直接出片）", sc);
+
+  const title0 = TITLE_TMPL[name] ? TITLE_TMPL[name](hot || "这天", sell) : (hot ? hot + "，我想说件事" : "这件事，我想说清楚");
+  LAST_PLAN = {title: title0, script: beats.map(b=>b[1]).join("；"),
+               track: name, tags: tags.concat([hotTag.trim()]).filter(Boolean),
+               style: $("#g-style").value};
+
+  const ti = el("div");
+  ti.innerHTML = "<p>① "+title0+"<br>② "+sell+" 用了 30 天，好的坏的一起说<br>③ "+(hot?"别被「"+hot+"」骗了，门槛其实在这":"99% 的人第一步就做错了")+"</p>";
+  add("标题 · 3 版", ti);
+
+  const tg = el("div");
+  (tags.concat([hotTag.trim()]).filter(Boolean)).forEach(x=>tg.appendChild(el("span","stag",x)));
+  add("话题标签", tg);
+
+  const kv = el("div","kv");
+  [["投放时段",g.time],["达人组合",g.kol],["预算结构",g.budget],["起量判断",g.judge],["素材数量",g.num],
+   ["挂靠逻辑", hot?"热点已过峰值别硬蹭，改做「热点 + 专业视角」的二次解读":"先在赛道词里挑 1 个上升词挂靠，别用泛词"]]
+   .forEach(([k,v])=>{ kv.appendChild(el("i","",k)); kv.appendChild(el("span","",v)); });
+  add("投放配置 · "+goal, kv);
+}
+
+/* =========================================================
+   8. 评论钩子生成
+   ========================================================= */
+function genComments(){
+  const topic = ($("#c-topic").value||"").trim() || "这条视频";
+  const style = $("#c-style").value;
+  const short = topic.length>26 ? topic.slice(0,26)+"…" : topic;
+
+  const pool = {
+    ask:[
+      "看到一半就暂停了，想问下"+short+"这个做法，家里没条件的话有没有平替方案？",
+      "博主能不能补一句：这个大概花多少钱 / 多久？我怕自己上手直接翻车。",
+      "有个细节没看懂，"+short+"的时候大概是什么火候？评论区蹲个明白人。",
+      "同款在南方能用吗？我这湿度一上来全废，求实测过的人说一句。",
+      "已经收藏了，就一个问题：新手第一次做，最容易错在哪一步？"
+    ],
+    side:[
+      "说实话我站另一边。"+short+"这事真不是非黑即白，但博主这版说服了我三分之一。",
+      "评论区肯定要吵，我先表态：这次我同意博主，理由很简单——成本摆在那。",
+      "不同意的人先别急着喷，先自己试一次"+short+"，试完再回来说话。",
+      "这条我转发给我妈了，然后我们俩在电话里吵了十分钟，你们说谁对？",
+      "有一说一，"+short+"这种做法我可以接受，但别要求所有人都接受。"
+    ],
+    add:[
+      "补一个信息：我上周刚好做过"+short+"，实测比视频里说的还省一步。",
+      "从业五年的路过，博主没说错，但漏了一点——真正决定成败的是前面那步。",
+      "自己踩过坑：第一次弄"+short+"的时候直接废了两份材料，新手先拿便宜的练手。",
+      "加个数据：我这边统计了 30 次，成功率大概七成，剩下三成都栽在时间上。",
+      "另一条路也行："+short+"换成慢一点的做法，效果差不多，失败率低很多。"
+    ],
+    echo:[
+      "看到"+short+"那一段，突然就想起去年冬天，我也是一个人这么干完的。",
+      "不知道为啥，看完有点想哭。可能不是内容的问题，是我最近太累了。",
+      "收藏了，等哪天有勇气了再试。"+short+"这事，我一直没敢开始。",
+      "我妈以前也这样，那时候我嫌她麻烦，现在轮到我做了。",
+      "这条我看了三遍，第一遍笑，第二遍沉默，第三遍给我爸发了过去。"
+    ]
+  };
+
+  let list = style==="mix"
+    ? [pool.ask[0], pool.add[0], pool.echo[0], pool.side[0], pool.add[2]]
+    : pick(pool[style], 5);
+  const reply = ["置顶回复：问得最多的那点我补充在这条下面了，怕你滑走看不到。","统一回一下：清单我整理成图放在第二条视频了，需要的我发你。"];
+
+  const out = $("#c-out"); out.innerHTML = "";
+  const b1 = el("div","blk"); b1.appendChild(el("h4","","评论 · 5 条（点右侧复制）"));
+  const labels = ["提问求解答 · 最容易钓到回复","补充信息 · 显得真看过","共鸣自述 · 点赞高","温和站队 · 拉互动","经验补充 · 引追问"];
+  list.forEach((c,i)=>{
+    const row = el("div","cmt");
+    row.appendChild(el("div","no", String(i+1).padStart(2,"0")));
+    const txt = el("div","txt"); txt.appendChild(el("span","",c)); txt.appendChild(el("small","",labels[i]||""));
+    row.appendChild(txt);
+    const btn = el("button","copy","复制"); btn.addEventListener("click",()=>copyText(c,btn)); row.appendChild(btn);
+    b1.appendChild(row);
+  });
+  out.appendChild(b1);
+
+  const b2 = el("div","blk"); b2.appendChild(el("h4","","作者回复引导 · 把楼盖起来"));
+  reply.forEach((c,i)=>{
+    const row = el("div","cmt");
+    row.appendChild(el("div","no","R"+(i+1)));
+    const txt = el("div","txt"); txt.appendChild(el("span","",c)); row.appendChild(txt);
+    const btn = el("button","copy","复制"); btn.addEventListener("click",()=>copyText(c,btn)); row.appendChild(btn);
+    b2.appendChild(row);
+  });
+  out.appendChild(b2);
+
+  const b3 = el("div","blk"); b3.appendChild(el("h4","","使用提醒"));
+  b3.appendChild(el("p","","发之前把「"+short+"」换成视频里的真实细节；一条视频只留一条，别复制粘贴到十个号上。批量自动评论会被判定为营销行为。"));
+  out.appendChild(b3);
+}
+
+function copyText(text, btn){
+  const done = ()=>{ const o=btn.textContent; btn.textContent="已复制"; setTimeout(()=>btn.textContent=o,1200); };
+  const fallback = ()=>{
+    const ta=document.createElement("textarea"); ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); done(); }catch(e){ btn.textContent="复制失败"; }
+    document.body.removeChild(ta);
+  };
+  if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(done).catch(fallback); }
+  else fallback();
+}
+
+/* =========================================================
+   9. 初始化
+   ========================================================= */
+function init(){
+  renderBoard(); renderTracks(); renderKPI();
+
+  const names = TRACK_RULES.map(t=>t.name).filter(n=>n!=="其他");
+  const gs = $("#g-track"), cs = $("#c-track");
+  names.forEach(n=>{ gs.appendChild(new Option(n,n)); cs.appendChild(new Option(n,n)); });
+
+  $("#g-run").addEventListener("click", genPlan);
+  $("#g-opt").addEventListener("click", optimizePlan);
+  $("#g-submit").addEventListener("click", submitPlan);
+  $("#g-reset").addEventListener("click", ()=>{
+    $("#g-hot").value=""; $("#g-sell").value=""; LAST_PLAN = null;
+    $("#g-out").innerHTML = '<div class="empty">左侧填好赛道和卖点后点击「生成」<br>会给出 3 个选题角度、3 个黄金 3 秒钩子、一条 18 秒四镜分镜、标题与投放配置</div>';
+  });
+  $("#c-run").addEventListener("click", genComments);
+  $("#c-reset").addEventListener("click", ()=>{
+    $("#c-topic").value="";
+    $("#c-out").innerHTML = '<div class="empty">写下视频内容和赛道，点击生成<br>会输出 5 条不同角度的评论 + 2 条作者回复引导，每条可单独复制</div>';
+  });
+
+  loadLive(); loadAccount(); loadVideos(); loadPlatform();
+
+  $("#btn-vrefresh").addEventListener("click", ()=>{ loadVideos(); loadPlatform(); });
+  $("#btn-vall").addEventListener("click", ()=>{
+    document.querySelectorAll("#vgrid .pick, #vgrid-pending .pick").forEach(cb=> cb.checked = true);
+    toast("已全选");
+  });
+  $("#btn-vnone").addEventListener("click", ()=>{
+    document.querySelectorAll("#vgrid .pick, #vgrid-pending .pick").forEach(cb=> cb.checked = false);
+  });
+  $("#btn-vbatch").addEventListener("click", ()=>{
+    const ids = [...document.querySelectorAll("#vgrid .pick")].filter(cb=>cb.checked).map(cb=>cb.dataset.id);
+    publish(ids);
+  });
+  $("#btn-vdel").addEventListener("click", ()=>{
+    const ids = [...document.querySelectorAll("#vgrid .pick, #vgrid-pending .pick")].filter(cb=>cb.checked).map(cb=>cb.dataset.id);
+    if(!ids.length) return toast("先勾选要删除的视频");
+    deleteVideos(ids, false);
+  });
+  $("#btn-vclear").addEventListener("click", ()=> deleteVideos(null, true));
+  setInterval(()=>{ if(!document.hidden) loadVideos(); }, 45000);
+  setInterval(()=>{
+    countdown--;
+    if(countdown<=0){ countdown = 60; loadLive(); }
+    if(LIVE) $("#live-txt").textContent = "实时 · " + timeStr(LIVE.fetched_at) + " 更新 · " + pad(Math.max(0,countdown)) + "s";
+  }, 1000);
+}
+init();
+</script>
+</body>
+</html>

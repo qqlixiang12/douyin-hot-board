@@ -1,0 +1,7 @@
+{
+ "home": "http://127.0.0.1:5175",
+ "session_file": "C:\\path\\to\\platform_session.json",
+ "style": "healing",
+ "shots": 4,
+ "seconds": 5
+}
