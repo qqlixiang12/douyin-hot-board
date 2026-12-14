@@ -4,10 +4,13 @@
 
 ## 在线预览
 
-Gitee Pages 已于 2024 年下线，仓库不再能直接生成静态站点，所以本仓库以「代码托管 + 本地运行」为交付方式：
+- 线上地址：<https://qqlixiang12.github.io/douyin-hot-board/>
+- 仓库：Gitee <https://gitee.com/testPeople_admin/douyin-hot-board> ｜ GitHub <https://github.com/qqlixiang12/douyin-hot-board>
 
-- 想直接看页面：下载仓库后在本地双击 `index.html`（纯静态，可看热榜快照、方案生成、评论钩子、演示成片），或按下一节启动完整服务。
-- 想给别人一个能点开的地址：用 GitHub Pages / Cloudflare Pages / 腾讯云 EdgeOne Pages 拉这个仓库即可，入口文件是 `index.html`。
+Gitee Pages 已于 2024 年下线，Gitee 侧只做代码托管；线上站点由 GitHub 仓库的 Pages 自动构建，推送到 `master` 即自动更新。
+
+- 想在本机看：双击 `index.html`（纯静态），或按下一节启动完整服务。
+- 想换更快的国内线路：把 GitHub 仓库导入 Cloudflare Pages 或腾讯云 EdgeOne Pages，入口 `index.html`、无需构建命令。
 
 静态版能看：热榜快照、10 个赛道的关键词与选题、投放方案生成、评论钩子生成、脚本分镜、视频成果演示片。
 静态版不能用：实时热榜刷新、提交出片、提示词优化、删除视频、发送抖音 —— 这些依赖本机的 Python 服务与聚光灯平台。
