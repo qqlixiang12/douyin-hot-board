@@ -48,6 +48,28 @@ python douyin_board.py        # Windows 双击 启动看板.cmd
 
 `session_file` 里只存登录后的 cookie（`{"cookie": "..."}`），口令不落盘。`platform.json` 已在 `.gitignore` 中，不会进仓库。
 
+## 数据存储（SQLite）
+
+成片、出片提交、发布队列都存进本地单文件数据库 `board.db`，不再写 JSON。只用标准库 `sqlite3`，无需安装任何依赖。
+
+```
+videos          成片记录：id / title / track / status / file / duration / platform_job / publish / script / tags / error / attempts / created_at / updated_at
+submissions     出片提交：id / platform_job / title / track / script / brief / tags / style / shots / seconds / status / stage / file / error / created_at / finished_at
+publish_queue   发布队列：video_id / status / queued_at
+```
+
+- 首次启动时 `db.init_db()` 建表，并把旧的 `videos.json` / `submissions.json` 迁移进来（只在表为空时执行，可重复启动）。
+- 每次读写都是短连接 + WAL + 15 秒超时，HTTP 线程和后台收片线程并发安全。
+- `tags` 在库里存 JSON 文本，接口返回时还原成数组，前端字段结构与之前完全一致。
+- 换库位置：设环境变量 `DOUYIN_BOARD_DB` 指向任意 `.db` 文件。
+- `board.db` 含本地数据，已在 `.gitignore` 中；要备份就复制这个文件（连同 `-wal`）。
+
+自检脚本（临时库跑全流程 + 真实库字段校验）：
+
+```bash
+python check_db.py
+```
+
 ## 接口
 
 | 方法 | 路径 | 说明 |
@@ -73,10 +95,13 @@ python douyin_board.py        # Windows 双击 启动看板.cmd
 index.html            页面（静态入口）
 抖音数据看板.html      同一份页面，本地服务按此文件名读取
 douyin_board.py       本地服务
+db.py                 SQLite 数据层（建表 / 读写 / 旧 JSON 迁移）
+check_db.py           数据库自检脚本
 启动看板.cmd           Windows 一键启动
 platform.example.json 聚光灯配置模板
 videos.demo.json      静态演示用的成片清单
 media/demo.mp4        演示成片
+board.db              本地数据库（运行时生成，不入库）
 ```
 
 ## 已知限制

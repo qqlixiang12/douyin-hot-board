@@ -26,6 +26,8 @@ import uuid
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import db
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 HTML_FILE = os.path.join(BASE_DIR, "抖音数据看板.html")
 
@@ -34,7 +36,7 @@ ACCOUNT = {"douyin_id": "380094934"}
 PROFILE_DIR = os.path.join(BASE_DIR, ".browser_profile")  # 登录态存放目录（只在本机）
 DOUYIN_HOME = "https://www.douyin.com/"
 
-# ===== 视频成果 =====
+# ===== 视频成果（数据存 SQLite，见 db.py；这两个路径只用于首次迁移）=====
 VIDEOS_FILE = os.path.join(BASE_DIR, "videos.json")
 QUEUE_FILE = os.path.join(BASE_DIR, "publish_queue.json")
 MEDIA_DIR = os.path.join(BASE_DIR, "media")
@@ -259,20 +261,15 @@ def find_final_video(job_dir, final):
 
 
 def add_video_record(rec):
-    items = read_json(VIDEOS_FILE, [])
-    if isinstance(items, dict):
-        items = items.get("videos", [])
-    items = [x for x in items if x.get("id") != rec.get("id")]
-    items.insert(0, rec)
-    write_json(VIDEOS_FILE, items)
+    """写一条视频成果（按 id 覆盖）。"""
+    return db.upsert_video(rec)
 
 
 def poll_submissions():
     """后台把已提交的平台任务收回来：出片就落盘并在看板显示，失败就标红。"""
     while True:
         try:
-            subs = read_json(SUBMISSIONS_FILE, [])
-            changed = False
+            subs = db.list_submissions()
             for s in subs:
                 if s.get("status") in ("done", "failed", "deleted"):
                     continue
@@ -289,41 +286,38 @@ def poll_submissions():
                     if not src:
                         s["status"] = "failed"
                         s["error"] = "平台显示完成但没找到成片文件"
-                        changed = True
+                        db.update_submission(s["id"], status="failed", error=s["error"])
                         continue
                     os.makedirs(MEDIA_DIR, exist_ok=True)
                     name = s["id"] + ".mp4"
                     shutil.copy2(src, os.path.join(MEDIA_DIR, name))
-                    s["status"] = "done"
-                    s["file"] = name
-                    s["finished_at"] = int(time.time())
-                    changed = True
+                    db.update_submission(s["id"], status="done", file=name,
+                                         finished_at=int(time.time()))
                     add_video_record({
                         "id": s["id"], "title": s.get("title", ""), "track": s.get("track", ""),
                         "status": "generated", "file": name,
                         "duration": round(float((d.get("final") or {}).get("duration")
                                                  or int(s.get("seconds", 6)) * int(s.get("shots", 3))), 1),
                         "platform_job": pid, "publish": "", "script": s.get("script", ""),
-                        "tags": s.get("tags", []), "updated_at": int(time.time()),
+                        "tags": s.get("tags", []), "created_at": s.get("created_at") or int(time.time()),
+                        "updated_at": int(time.time()),
                     })
                     log("收片完成 %s -> %s" % (pid, name))
                 elif st in ("failed", "cancelled"):
-                    s["status"] = "failed"
-                    s["error"] = d.get("error") or "平台返回失败"
-                    changed = True
+                    err = d.get("error") or "平台返回失败"
+                    db.update_submission(s["id"], status="failed", error=err)
                     add_video_record({
                         "id": s["id"], "title": s.get("title", ""), "track": s.get("track", ""),
                         "status": "failed", "file": "", "platform_job": pid,
-                        "error": s["error"], "script": s.get("script", ""),
-                        "tags": s.get("tags", []), "updated_at": int(time.time()),
+                        "error": err, "script": s.get("script", ""),
+                        "tags": s.get("tags", []), "created_at": s.get("created_at") or int(time.time()),
+                        "updated_at": int(time.time()),
                     })
-                    log("出片失败 %s：%s" % (pid, s["error"]))
+                    log("出片失败 %s：%s" % (pid, err))
                 else:
-                    if s.get("stage") != d.get("stage", ""):
-                        s["stage"] = d.get("stage", "")
-                        changed = True
-            if changed:
-                write_json(SUBMISSIONS_FILE, subs)
+                    stage = d.get("stage", "")
+                    if s.get("stage") != stage:
+                        db.update_submission(s["id"], stage=stage)
         except Exception as exc:  # noqa: BLE001
             log("收片轮询异常：%s" % exc)
         time.sleep(15)
@@ -415,7 +409,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, json.dumps(out, ensure_ascii=False))
 
         if path == "/api/submissions":
-            return self._send(200, json.dumps(read_json(SUBMISSIONS_FILE, []), ensure_ascii=False))
+            return self._send(200, json.dumps(db.list_submissions(), ensure_ascii=False))
 
         if path.startswith("/media/"):
             name = urllib.parse.unquote(path[len("/media/"):])
@@ -433,15 +427,7 @@ class Handler(BaseHTTPRequestHandler):
         return self._send(404, json.dumps({"ok": False, "error": "not found"}, ensure_ascii=False))
 
     def _videos(self):
-        items = []
-        try:
-            if os.path.exists(VIDEOS_FILE):
-                with open(VIDEOS_FILE, "r", encoding="utf-8") as f:
-                    items = json.load(f)
-        except Exception:  # noqa: BLE001
-            items = []
-        if isinstance(items, dict):
-            items = items.get("videos", [])
+        items = db.list_videos()
         for it in items:
             name = it.get("file") or ""
             it["exists"] = bool(name) and os.path.isfile(os.path.join(MEDIA_DIR, name))
@@ -461,21 +447,9 @@ class Handler(BaseHTTPRequestHandler):
             ids = payload.get("ids") or []
             if not ids:
                 return self._send(200, json.dumps({"ok": False, "error": "没有选择视频"}, ensure_ascii=False))
-            queue = []
-            if os.path.exists(QUEUE_FILE):
-                try:
-                    with open(QUEUE_FILE, "r", encoding="utf-8") as f:
-                        queue = json.load(f)
-                except Exception:  # noqa: BLE001
-                    queue = []
-            now = int(time.time())
-            for vid in ids:
-                queue.append({"id": vid, "status": "queued", "queued_at": now})
-            tmp = QUEUE_FILE + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(queue, f, ensure_ascii=False, indent=1)
-            os.replace(tmp, QUEUE_FILE)
-            return self._send(200, json.dumps({"ok": True, "queued": len(ids), "total": len(queue)},
+            db.enqueue_publish(ids)
+            q = db.queue_stats()
+            return self._send(200, json.dumps({"ok": True, "queued": len(ids), "total": q["total"]},
                                               ensure_ascii=False))
 
         # ---- 提示词优化（借平台的大模型改脚本）----
@@ -522,24 +496,20 @@ class Handler(BaseHTTPRequestHandler):
             if not pid:
                 return self._send(200, json.dumps(
                     {"ok": False, "error": r.get("error") or "平台没返回任务号"}, ensure_ascii=False))
-            subs = read_json(SUBMISSIONS_FILE, [])
             sid = "s" + time.strftime("%m%d%H%M%S") + "-" + uuid.uuid4().hex[:4]
-            subs.append({
+            db.add_submission({
                 "id": sid, "platform_job": pid, "title": title, "track": payload.get("track", ""),
                 "script": script, "brief": payload.get("brief") or "", "tags": payload.get("tags") or [], "style": style,
                 "shots": shots, "seconds": seconds, "status": "generating",
                 "created_at": int(time.time()),
             })
-            write_json(SUBMISSIONS_FILE, subs)
             return self._send(200, json.dumps({"ok": True, "platform_job": pid, "id": sid,
                                                "url": "%s/?job=%s" % (cfg["home"], pid)}, ensure_ascii=False))
 
         # ---- 删除视频（同时删平台任务）----
         if path == "/api/videos/delete":
-            items = read_json(VIDEOS_FILE, [])
-            if isinstance(items, dict):
-                items = items.get("videos", [])
-            subs = read_json(SUBMISSIONS_FILE, [])
+            items = db.list_videos()
+            subs = db.list_submissions()
             sub_map = {s.get("id"): s for s in subs}
             if payload.get("all"):
                 targets = list(items)
@@ -574,10 +544,8 @@ class Handler(BaseHTTPRequestHandler):
                 done_ids.add(vid)
                 results.append({"id": vid, "platform": plat, "platform_job": pid, "note": note})
                 if vid in sub_map:
-                    sub_map[vid]["status"] = "deleted"
-            items = [x for x in items if x.get("id") not in done_ids]
-            write_json(VIDEOS_FILE, items)
-            write_json(SUBMISSIONS_FILE, list(sub_map.values()))
+                    db.update_submission(vid, status="deleted")
+            db.delete_videos(list(done_ids))
             return self._send(200, json.dumps({"ok": True, "deleted": len(done_ids), "results": results},
                                               ensure_ascii=False))
 
@@ -589,10 +557,16 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     os.makedirs(MEDIA_DIR, exist_ok=True)
+    db.init_db()
+    moved = db.migrate_from_json()
     print("=" * 56)
     print(" 抖音热点看板 · 实时数据服务")
     print(" 数据源：抖音网页版热榜公开接口（每 %d 秒刷新）" % INTERVAL)
+    print(" 数据库：%s（SQLite）" % db.DB_PATH)
     print("=" * 56)
+    if moved["videos"] or moved["submissions"]:
+        log("已从旧 JSON 迁移：视频 %d 条、提交 %d 条" % (moved["videos"], moved["submissions"]))
+    log("现有 视频 %d 条 / 提交 %d 条" % (db.count_videos(), len(db.list_submissions())))
 
     log("首次拉取榜单…")
     try:
